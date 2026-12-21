@@ -1010,6 +1010,8 @@ window.__midnightGameBooted=false;
     if(peerReady&&S.mode==='play'&&peerConn&&peerConn.open){
       if(!S._netAt||now-S._netAt>75){S._netAt=now;sendPeer({type:'state',name:SAVE.name||'راننده',car:SAVE.sel,paint:SAVE.cars[SAVE.sel].paint,x:S.x,vx:S.vx,speed:S.speed,dist:S.dist});}
     }
+    renderer.render(scene,camera);
+
     if(remoteCar&&remoteState&&S.mode==='play'){
       remoteCar.position.z=-7;
       var v=new THREE.Vector3(remoteCar.position.x,2.7,remoteCar.position.z);v.project(camera);
