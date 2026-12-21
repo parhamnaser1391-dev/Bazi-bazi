@@ -17,7 +17,7 @@ html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--fg);font-family:var(--font-body);overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 input{-webkit-user-select:text;user-select:text;touch-action:auto}
 button{font-family:inherit}
-#stage{position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg)}
+#stage{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:var(--bg)}
 #stage canvas{display:block;width:100%;height:100%}
 .scroll{overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch}
 
@@ -721,7 +721,7 @@ window.__midnightGameBooted=false;
       if(d.type==='state'){
         remoteState=d;
         if(!remoteCar){remoteCar=makeCar(CARS.indexOf(d.car)>=0?d.car:'street',typeof d.paint==='string'?d.paint:'#35e0ff',null);scene.add(remoteCar);}
-        if(remoteCar){remoteCar.position.set(Math.max(-ROAD_W/2+1,Math.min(ROAD_W/2-1,Number(d.x)||0)),0,-7);remoteCar.rotation.y=-(Number(d.vx)||0)*.012;}
+        if(remoteCar){remoteCar.position.x=Math.max(-ROAD_W/2+1,Math.min(ROAD_W/2-1,Number(d.x)||0));remoteCar.rotation.y=-(Number(d.vx)||0)*.012;}
         $('multiBadge').textContent='آنلاین: '+String(d.name||'دوستت').slice(0,14);
         if(d.message&&d.messageAt&&d.messageAt!==remoteMsgUntil){remoteMsgUntil=d.messageAt;peerBubble.textContent=String(d.message).slice(0,70);peerBubble.style.display='block';remoteMsgUntil=Date.now()+4000;}
       }else if(d.type==='chat'){
@@ -732,6 +732,7 @@ window.__midnightGameBooted=false;
     conn.on('error',function(){setMultiStatus('خطا در اتصال؛ کد اتاق را بررسی کن.');});
   }
   function createOnlineRoom(){
+    requestGameFullscreen();
     if(!window.Peer){setMultiStatus('سرویس اتصال آنلاین بارگذاری نشد؛ صفحه را دوباره باز کن.');return;}
     disconnectPeer();isRoomHost=true;
     roomCode=String(Math.floor(100000+Math.random()*900000));
@@ -742,6 +743,7 @@ window.__midnightGameBooted=false;
     peer.on('error',function(err){setMultiStatus(err.type==='unavailable-id'?'این کد اشغال بود؛ دوباره اتاق بساز.':'اتصال برقرار نشد؛ اینترنت را بررسی کن.');});
   }
   function joinOnlineRoom(){
+    requestGameFullscreen();
     if(!window.Peer){setMultiStatus('سرویس اتصال آنلاین بارگذاری نشد؛ صفحه را دوباره باز کن.');return;}
     var code=$('roomCodeIn').value.replace(/\D/g,'').slice(0,6);
     if(!/^\d{6}$/.test(code)){setMultiStatus('کد اتاق باید ۶ رقم باشد.');return;}
@@ -778,11 +780,12 @@ window.__midnightGameBooted=false;
   $('nameChip').addEventListener('click',function(){show('name');$('nameIn').value=SAVE.name;setTimeout(function(){$('nameIn').focus();},50);});
 
   /* menu buttons */
-  function goDrive(){
-    try{var p=stage.requestFullscreen&&stage.requestFullscreen();if(p&&p.catch)p.catch(function(){});}catch(_){}
+  function requestGameFullscreen(){
+    try{if(!document.fullscreenElement&&stage.requestFullscreen){var p=stage.requestFullscreen();if(p&&p.catch)p.catch(function(){});}}catch(_){}
     try{if(screen.orientation&&screen.orientation.lock){var q=screen.orientation.lock('landscape');if(q&&q.catch)q.catch(function(){});}}catch(_){}
-    goLoading();
   }
+  function goDrive(){requestGameFullscreen();goLoading();}
+
   var RACES=[{n:'خیابان شهر',D:4000,top:40,tr:1,rw:300,car:'street',paint:'#8d99ae'},{n:'بزرگراه',D:5500,top:50,tr:.85,rw:700,car:'turbo',paint:'#2f7bff'},{n:'شب‌گرد',D:7000,top:60,tr:.7,rw:1300,car:'apex',paint:'#e5233d'},{n:'فینال بزرگ',D:9000,top:72,tr:.6,rw:2200,car:'phantom',paint:'#14161f'}];
   function renderRaces(){var h='';RACES.forEach(function(r,i){var lk=i>SAVE.race;
     h+='<div class="row"><div class="rinfo"><b>مسابقه '+fmt(i+1)+': '+r.n+'</b><small>حریف: پرهام ('+DEF[r.car].name+') · '+fmt(r.D)+' متر · جایزهٔ اول شدن: '+fmt(r.rw)+' سکه</small></div>'+(lk?'<button class="b2" disabled>قفل 🔒</button>':'<button class="b2 buy" data-i="'+i+'">شروع</button>')+'</div>';});
@@ -1013,7 +1016,11 @@ window.__midnightGameBooted=false;
     renderer.render(scene,camera);
 
     if(remoteCar&&remoteState&&S.mode==='play'){
-      remoteCar.position.z=-7;
+      var opponentDelta=(Number(remoteState.dist)||0)-(Number(S.dist)||0);
+      var opponentZ=Math.max(-180,Math.min(90,-opponentDelta));
+      var opponentX=Math.max(-ROAD_W/2+1,Math.min(ROAD_W/2-1,Number(remoteState.x)||0));
+      remoteCar.position.x+=(opponentX-remoteCar.position.x)*Math.min(1,dt*12);
+      remoteCar.position.z+=(opponentZ-remoteCar.position.z)*Math.min(1,dt*8);
       var v=new THREE.Vector3(remoteCar.position.x,2.7,remoteCar.position.z);v.project(camera);
       var rect=stage.getBoundingClientRect(),sx=(v.x*.5+.5)*rect.width,sy=(-v.y*.5+.5)*rect.height;
       if(v.z<1&&sx>0&&sx<rect.width&&sy>0&&sy<rect.height){peerBubble.style.left=sx+'px';peerBubble.style.top=sy+'px';}
