@@ -186,11 +186,24 @@ button:focus-visible,.field:focus-visible{outline:3px solid var(--cyan);outline-
       <button class="go" id="loginGo" type="button">ورود به بازی</button>
 <script>
 window.__midnightGameBooted=false;
-document.getElementById('loginGo').addEventListener('click',function(){
-  if(window.__midnightGameBooted)return;
-  var msg=document.getElementById('loginMsg');
-  if(msg)msg.textContent=window.THREE?'بازی کامل بارگذاری نشده؛ صفحه را تازه‌سازی کن.':'موتور سه‌بعدی بارگذاری نشد؛ اتصال اینترنت و بارگذاری کتابخانه را بررسی کن.';
-});
+(function(){
+  function showBootError(message){
+    var box=document.getElementById('bootError');
+    if(!box){
+      box=document.createElement('div');box.id='bootError';
+      box.style.cssText='position:fixed;z-index:99999;inset:12px 12px auto;padding:14px 16px;border:1px solid #ff6b6b;border-radius:12px;background:#260d16;color:#fff;font:14px/1.8 sans-serif;direction:rtl;text-align:right;white-space:pre-wrap;max-height:45vh;overflow:auto;box-shadow:0 8px 30px #0009';
+      document.body.appendChild(box);
+    }
+    box.textContent='خطای اجرای بازی:\\n'+String(message||'خطای نامشخص');
+  }
+  window.addEventListener('error',function(e){showBootError((e.message||'JavaScript error')+'\\n'+(e.filename||'')+':'+(e.lineno||''));});
+  window.addEventListener('unhandledrejection',function(e){showBootError(e.reason&&e.reason.stack||e.reason||'Promise rejected');});
+  document.getElementById('loginGo').addEventListener('click',function(){
+    if(window.__midnightGameBooted)return;
+    var msg=document.getElementById('loginMsg');
+    if(msg)msg.textContent=window.THREE?'بازی کامل بارگذاری نشده؛ خطای اجرا رخ داده است.':'موتور سه‌بعدی بارگذاری نشد؛ اتصال اینترنت و بارگذاری کتابخانه را بررسی کن.';
+  });
+})();
 </script>
     </div>
   </section>
