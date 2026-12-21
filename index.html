@@ -695,7 +695,7 @@ window.__midnightGameBooted=false;
 
 
   /* =====================  LOGIN + ONLINE MULTIPLAYER  ===================== */
-  var LOGIN_PIN='1279', peer=null, peerConn=null, isRoomHost=false, roomCode='', remoteCar=null;
+  var peer=null, peerConn=null, isRoomHost=false, roomCode='', remoteCar=null;
   var remoteState=null, remoteMsgUntil=0, localMsgUntil=0, peerReady=false;
   var peerBubble=$('peerBubble'),myBubble=$('myBubble'),chatHud=$('chatHud'),chatText=$('chatText');
   function setMultiStatus(t,ok){var el=$('multiStatus');el.textContent=t;el.style.color=ok?'var(--ok)':'var(--cyan)';}
@@ -753,13 +753,13 @@ window.__midnightGameBooted=false;
     peer.on('error',function(){setMultiStatus('اتصال به اتاق ناموفق بود؛ کد یا اینترنت را بررسی کن.');});
   }
   function loginGame(){
-    if($('loginCode').value.trim()!==LOGIN_PIN){$('loginMsg').textContent='کد ورود اشتباه است.';return;}
-    $('loginMsg').textContent='';show(SAVE.name?'menu':'name');
+    show(SAVE.name?'menu':'name');
     if(SAVE.name){renderMenu();}
     else setTimeout(function(){$('nameIn').focus();},80);
   }
   $('loginGo').addEventListener('click',loginGame);
-  $('loginCode').addEventListener('keydown',function(e){if(e.key==='Enter')loginGame();e.stopPropagation();});
+  // Start directly without asking for an access code.
+  loginGame();
   $('bMulti').addEventListener('click',showMulti);
   $('createRoom').addEventListener('click',createOnlineRoom);
   $('joinRoom').addEventListener('click',joinOnlineRoom);
