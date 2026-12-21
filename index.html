@@ -370,7 +370,7 @@ window.__midnightGameBooted=false;
   var KEY='midnight-lane-save-v1';
   var SAVE;
   function freshCar(id){return {own:id==='street',up:{pistons:0,oil:0,turbo:0,tires:0,brakes:0,susp:0},paint:DEF[id].paint,glow:0,kit:false};}
-  function fresh(){var o={name:'',coins:0,sel:'street',best:0,gift:false,race:0,pg:false,cars:{}};CARS.forEach(function(id){o.cars[id]=freshCar(id);});return o;}
+  function fresh(){var o={name:'',coins:0,sel:'street',best:0,gift:false,gift123:false,race:0,pg:false,cars:{}};CARS.forEach(function(id){o.cars[id]=freshCar(id);});return o;}
   function load(){
     var o=fresh();
     try{
@@ -378,7 +378,7 @@ window.__midnightGameBooted=false;
       if(r){
         var s=JSON.parse(r);
         if(typeof s.name==='string')o.name=s.name.slice(0,14);
-        o.coins=+s.coins||0;o.best=+s.best||0;o.gift=!!s.gift;o.race=Math.max(0,Math.min(3,+s.race||0));o.pg=!!s.pg;
+        o.coins=+s.coins||0;o.best=+s.best||0;o.gift=!!s.gift;o.gift123=!!s.gift123;o.race=Math.max(0,Math.min(3,+s.race||0));o.pg=!!s.pg;
         if(CARS.indexOf(s.sel)>=0)o.sel=s.sel;
         CARS.forEach(function(id){
           var c=s.cars&&s.cars[id];if(!c)return;
@@ -681,7 +681,8 @@ window.__midnightGameBooted=false;
   function openGift(){gift.hidden=false;$('giftIn').value='';$('giftMsg').textContent='';$('giftMsg').className='msg';setTimeout(function(){$('giftIn').focus();},50);}
   function redeem(){
     var v=$('giftIn').value.trim().toLowerCase(),msg=$('giftMsg');
-    if(v==='parham'){if(SAVE.pg){msg.className='msg';msg.textContent='این کد قبلاً استفاده شده.';}else{var half=Math.round(Math.max.apply(null,CARS.map(function(c){return DEF[c].price;}))/2);SAVE.pg=true;SAVE.coins+=half;persist();msg.className='msg ok';msg.textContent=fmt(half)+' سکه (نصف قیمت گران‌ترین ماشین) گرفتی!';renderMenu();}}
+    if(v==='123'){if(SAVE.gift123){msg.className='msg';msg.textContent='این کد قبلاً استفاده شده.';}else{SAVE.gift123=true;SAVE.coins+=9999999;persist();msg.className='msg ok';msg.textContent='تبریک! ۹٬۹۹۹٬۹۹۹ سکه دریافت کردی.';renderMenu();}}
+    else if(v==='parham'){if(SAVE.pg){msg.className='msg';msg.textContent='این کد قبلاً استفاده شده.';}else{var half=Math.round(Math.max.apply(null,CARS.map(function(c){return DEF[c].price;}))/2);SAVE.pg=true;SAVE.coins+=half;persist();msg.className='msg ok';msg.textContent=fmt(half)+' سکه (نصف قیمت گران‌ترین ماشین) گرفتی!';renderMenu();}}
     else if(v==='ppaarr'){
       SAVE.gift=true;SAVE.coins=Math.max(SAVE.coins,999999);
       CARS.forEach(function(id){var c=SAVE.cars[id];c.own=true;c.kit=true;PARTS.forEach(function(p){c.up[p.id]=3;});});
@@ -1011,12 +1012,12 @@ window.__midnightGameBooted=false;
       var gp=S.dist-S.opp.d;$('rGap').textContent=Math.abs(gp)<3?'شانه‌به‌شانه':(gp>0?'جلوتر از پرهام: ':'پرهام جلوتره: ')+fmt(Math.abs(gp))+' متر';}
 
     if(peerReady&&S.mode==='play'&&peerConn&&peerConn.open){
-      if(!S._netAt||now-S._netAt>75){S._netAt=now;sendPeer({type:'state',name:SAVE.name||'راننده',car:SAVE.sel,paint:SAVE.cars[SAVE.sel].paint,x:S.x,vx:S.vx,speed:S.speed,dist:S.dist});}
+      if(!S._netAt||now-S._netAt>75){S._netAt=now;sendPeer({type:'state',name:SAVE.name||'راننده',car:SAVE.sel,paint:SAVE.cars[SAVE.sel].paint,x:S.x,vx:S.vx,speed:S.speed,dist:S.dist,sentAt:Date.now()});}
     }
-    renderer.render(scene,camera);
-
     if(remoteCar&&remoteState&&S.mode==='play'){
-      var opponentDelta=(Number(remoteState.dist)||0)-(Number(S.dist)||0);
+      var packetAge=Math.max(0,Math.min(1500,Date.now()-(Number(remoteState.sentAt)||Date.now())))/1000;
+      var opponentDistance=(Number(remoteState.dist)||0)+(Number(remoteState.speed)||0)*packetAge;
+      var opponentDelta=opponentDistance-(Number(S.dist)||0);
       var opponentZ=Math.max(-180,Math.min(90,-opponentDelta));
       var opponentX=Math.max(-ROAD_W/2+1,Math.min(ROAD_W/2-1,Number(remoteState.x)||0));
       remoteCar.position.x+=(opponentX-remoteCar.position.x)*Math.min(1,dt*12);
@@ -1028,6 +1029,7 @@ window.__midnightGameBooted=false;
       var mx=(own.x*.5+.5)*rect.width,my=(-own.y*.5+.5)*rect.height;
       if(myBubble.style.display!=='none'&&own.z<1){myBubble.style.left=mx+'px';myBubble.style.top=my+'px';}
     }
+    renderer.render(scene,camera);
   }
   window.__midnightGameBooted=true;
   requestAnimationFrame(loop);
