@@ -168,6 +168,7 @@ button:focus-visible,.field:focus-visible{outline:3px solid var(--cyan);outline-
     <div class="stat"><small>امتیاز</small><b id="score">0</b></div>
     <div class="stat coins"><small>سکه</small><b id="coins">0</b></div>
     <button class="mini" id="menuBtn" type="button">منو</button>
+    <button class="mini" id="fullBtn" type="button" aria-label="تمام صفحه">تمام‌صفحه</button>
     <div class="stat speed"><small>Speed</small><b><span id="spd">0</span><span>km/h</span></b></div>
   </div>
   <div class="hint" id="hint">پدال گاز را نگه دار</div>
@@ -782,9 +783,18 @@ window.__midnightGameBooted=false;
 
   /* menu buttons */
   function requestGameFullscreen(){
-    try{if(!document.fullscreenElement&&stage.requestFullscreen){var p=stage.requestFullscreen();if(p&&p.catch)p.catch(function(){});}}catch(_){}
+    try{
+      if(!document.fullscreenElement){
+        var ask=stage.requestFullscreen||stage.webkitRequestFullscreen;
+        if(ask){var p=ask.call(stage);if(p&&p.catch)p.catch(function(){});}
+      }
+    }catch(_){}
     try{if(screen.orientation&&screen.orientation.lock){var q=screen.orientation.lock('landscape');if(q&&q.catch)q.catch(function(){});}}catch(_){}
   }
+  $('fullBtn').addEventListener('click',function(){requestGameFullscreen();});
+  document.addEventListener('fullscreenchange',function(){
+    $('fullBtn').textContent=document.fullscreenElement?'خروج از تمام‌صفحه':'تمام‌صفحه';
+  });
   function goDrive(){requestGameFullscreen();goLoading();}
 
   var RACES=[{n:'خیابان شهر',D:4000,top:40,tr:1,rw:300,car:'street',paint:'#8d99ae'},{n:'بزرگراه',D:5500,top:50,tr:.85,rw:700,car:'turbo',paint:'#2f7bff'},{n:'شب‌گرد',D:7000,top:60,tr:.7,rw:1300,car:'apex',paint:'#e5233d'},{n:'فینال بزرگ',D:9000,top:72,tr:.6,rw:2200,car:'phantom',paint:'#14161f'}];
